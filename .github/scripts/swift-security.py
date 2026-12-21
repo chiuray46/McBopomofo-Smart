@@ -8,7 +8,7 @@ import tempfile
 def scan(targets, outputs):
     subprocess.run([
         'semgrep', 'scan', '--config', '.github/semgrep', '--metrics=off',
-        '--disable-version-check', '--no-git-ignore', '--no-ignore',
+        '--disable-version-check', '--no-git-ignore',
         '--max-target-bytes=0', '--timeout=0', *outputs, *targets,
     ], check=True)
 
@@ -23,6 +23,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert any(x['check_id'].endswith('insecure-random') for x in result['results']), result
     print('Harmless Swift audit control: PASS', flush=True)
 
+Path('.semgrepignore').write_text('# Scan every explicitly enumerated tracked Swift file.\n')
 files = subprocess.check_output(['git', 'ls-files', '-z', '--', '*.swift']).decode().split('\0')
 files = sorted(x for x in files if x)
 assert files, 'No tracked Swift source files'
