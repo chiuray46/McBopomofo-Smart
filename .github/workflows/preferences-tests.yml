@@ -4,6 +4,8 @@ on:
     branches: [ "fix/codeql-supported-macos-toolchain" ]
     paths:
       - '.github/workflows/preferences-tests.yml'
+      - '.github/workflows/codeql.yml'
+      - '.github/workflows/continuous-integration-workflow-xcode-latest.yml'
       - 'McBopomofoTests/PreferencesTests.swift'
       - 'Source/Preferences.swift'
 permissions:
