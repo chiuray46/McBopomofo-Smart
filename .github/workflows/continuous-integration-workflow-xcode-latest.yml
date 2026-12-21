@@ -11,7 +11,7 @@ on:
       - '*.xcworkspace/**'
       - '.github/workflows/continuous-integration-workflow-xcode-latest.yml'
       - '.github/workflows/codeql.yml'
-      - '.github/semgrep/**'
+      - '.github/swiftlint/**'
       - '.github/scripts/swift-security.py'
       - '!Source/Data/**'
   pull_request:
@@ -25,7 +25,7 @@ on:
       - '*.xcworkspace/**'
       - '.github/workflows/continuous-integration-workflow-xcode-latest.yml'
       - '.github/workflows/codeql.yml'
-      - '.github/semgrep/**'
+      - '.github/swiftlint/**'
       - '.github/scripts/swift-security.py'
       - '!Source/Data/**'
 

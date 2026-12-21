@@ -1,0 +1,13 @@
+only_rules:
+  - custom_rules
+custom_rules:
+  security_random_audit:
+    name: Security random API audit
+    regex: '\b(?:SystemRandomNumberGenerator|arc4random(?:_buf|_uniform)?|rand|random|(?:Int|Bool|Float|Double)\.random)\s*\('
+    message: Audit randomness used in security-sensitive contexts; use SecRandomCopyBytes where required. Standard-library randomness is not itself a vulnerability.
+    severity: warning
+  sensitive_defaults_audit:
+    name: Sensitive UserDefaults storage audit
+    regex: 'UserDefaults\.standard\.set\([^\n]*(?:password|passcode|passphrase|api_key|apikey|secret_key|secret_token|private_key)[^\n]*\)'
+    message: Audit sensitive data stored in UserDefaults; use Keychain for credentials.
+    severity: warning

@@ -13,7 +13,7 @@ on:
       - '*.xcodeproj/**'
       - '*.xcworkspace/**'
       - '.github/workflows/codeql.yml'
-      - '.github/semgrep/**'
+      - '.github/swiftlint/**'
       - '.github/scripts/swift-security.py'
 
   pull_request:
@@ -28,7 +28,7 @@ on:
       - '*.xcodeproj/**'
       - '*.xcworkspace/**'
       - '.github/workflows/codeql.yml'
-      - '.github/semgrep/**'
+      - '.github/swiftlint/**'
       - '.github/scripts/swift-security.py'
 
   schedule:
@@ -77,15 +77,12 @@ jobs:
         category: "/language:${{ matrix.language }}"
 
   swift-security:
-    name: Swift security (Semgrep CE)
-    runs-on: ubuntu-latest
+    name: Swift security (SwiftLint)
+    runs-on: xcode-27
     permissions:
       contents: read
       security-events: write
       actions: read
-    env:
-      SEMGREP_SEND_METRICS: 'off'
-      SEMGREP_ENABLE_VERSION_CHECK: '0'
     steps:
       - uses: actions/checkout@v5
         with:
@@ -93,8 +90,16 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Verify Xcode 27
+        run: |
+          xcodebuild -version
+          xcodebuild -version | head -n 1 | /usr/bin/grep -E '^Xcode 27([.]|$)'
       - name: Install pinned local scanner
-        run: python -m pip install semgrep==1.190.0
+        run: |
+          curl --fail --location --silent --show-error https://github.com/realm/SwiftLint/releases/download/0.65.1/portable_swiftlint.zip --output "$RUNNER_TEMP/swiftlint.zip"
+          echo "c1e429b0599cf1b516f369a2d9ec04eaf0e436f3c12b637df8851fa52ff694d0  $RUNNER_TEMP/swiftlint.zip" | shasum -a 256 --check
+          unzip -q "$RUNNER_TEMP/swiftlint.zip" -d "$RUNNER_TEMP/swiftlint"
+          echo "SWIFTLINT_BINARY=$RUNNER_TEMP/swiftlint/swiftlint" >> "$GITHUB_ENV"
       - name: Scan and verify Swift coverage
         run: python .github/scripts/swift-security.py
       - name: Upload Swift SARIF
@@ -102,13 +107,12 @@ jobs:
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: swift-security.sarif
-          category: /language:swift/semgrep-ce
+          category: /language:swift/swiftlint-security
           wait-for-processing: true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: swift-security-evidence
           path: |
-            swift-security.json
             swift-security.sarif
             swift-security-coverage.json
