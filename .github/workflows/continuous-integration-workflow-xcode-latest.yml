@@ -10,6 +10,9 @@ on:
       - '*.xcodeproj/**'
       - '*.xcworkspace/**'
       - '.github/workflows/continuous-integration-workflow-xcode-latest.yml'
+      - '.github/workflows/codeql.yml'
+      - '.github/semgrep/**'
+      - '.github/scripts/swift-security.py'
       - '!Source/Data/**'
   pull_request:
     paths:
@@ -21,6 +24,9 @@ on:
       - '*.xcodeproj/**'
       - '*.xcworkspace/**'
       - '.github/workflows/continuous-integration-workflow-xcode-latest.yml'
+      - '.github/workflows/codeql.yml'
+      - '.github/semgrep/**'
+      - '.github/scripts/swift-security.py'
       - '!Source/Data/**'
 
 jobs:
@@ -32,6 +38,10 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Verify Xcode 27
+        run: |
+          xcodebuild -version
+          xcodebuild -version | head -n 1 | /usr/bin/grep -E '^Xcode 27([.]|$)'
       - name: Install GoogleTest
         run: brew install googletest
       - name: Build McBopomofo Engine
