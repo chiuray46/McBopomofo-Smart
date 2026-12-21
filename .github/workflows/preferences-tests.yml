@@ -1,0 +1,58 @@
+name: PreferencesTests with Xcode 27
+on:
+  push:
+    branches: [ "fix/codeql-supported-macos-toolchain" ]
+    paths:
+      - '.github/workflows/preferences-tests.yml'
+      - 'McBopomofoTests/PreferencesTests.swift'
+      - 'Source/Preferences.swift'
+permissions:
+  contents: read
+jobs:
+  preferences-tests:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify Xcode 27
+        run: |
+          mkdir -p test-evidence
+          xcodebuild -version | tee test-evidence/xcode-version.txt
+          head -n 1 test-evidence/xcode-version.txt | /usr/bin/grep -E '^Xcode 27([.]|$)'
+      - name: Execute original app-hosted PreferencesTests
+        timeout-minutes: 12
+        run: |
+          set -o pipefail
+          xcodebuild test -scheme McBopomofo -configuration Debug -destination 'platform=macOS' -parallel-testing-enabled NO -only-testing:McBopomofoTests/PreferencesTests -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 -resultBundlePath test-evidence/PreferencesTests.xcresult 2>&1 | tee test-evidence/xcodebuild-test.log
+      - name: Extract xcresult evidence
+        if: always()
+        run: |
+          xcrun xcresulttool get test-results summary --path test-evidence/PreferencesTests.xcresult --format json > test-evidence/summary.json
+          xcrun xcresulttool get test-results tests --path test-evidence/PreferencesTests.xcresult --format json > test-evidence/tests.json
+          cat test-evidence/summary.json
+          cat test-evidence/tests.json
+      - name: Verify all 17 original tests executed
+        run: |
+          python - <<'PY'
+          import json, pathlib, re
+          source = pathlib.Path('McBopomofoTests/PreferencesTests.swift').read_text().split('final class CandidateKeyValidationTests')[0]
+          names = re.findall(r'func (test\w+)\(', source)
+          summary = json.loads(pathlib.Path('test-evidence/summary.json').read_text())
+          tree = pathlib.Path('test-evidence/tests.json').read_text()
+          assert len(names) == 17, names
+          assert summary['passedTests'] == 17, summary
+          assert summary['failedTests'] == 0 and summary['skippedTests'] == 0, summary
+          assert all(name in tree for name in names), names
+          print('PASS: original PreferencesTests 17 passed, 0 failed, 0 skipped; all method identifiers present')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preferences-tests-xcode27
+          path: test-evidence/
+          retention-days: 7
